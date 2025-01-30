@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpineDetect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
+    
+</head>
+<body>
+    <h1 id="heading1">SpineDetect : Spine Deformity Detection from Spine X-Rays</h1>
+    <div id="about">
+        <p>Welcome to SpineDetect, an advanced tool for detecting spinal deformities from X-ray images. Upload your spine X-ray and our CNN Model will analyze the image to identify potential abnormalities.</p>
+    </div>
+    <form id="upload-form" enctype="multipart/form-data">
+        <input type="file" name="file" id="file" onchange="showImage(this);">
+        <img id="img" src="" alt="Uploaded Image">
+        <button type="submit">Detect</button>
+    </form>
+    <div id="result">
+        <h2 id="heading2">Output</h2>
+        <h2 id="output"></h2>
+    </div>
+
+    <script>
+        function showImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+            
+                reader.onload = function (e) {
+                    document.getElementById('img').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+              }
+        };
+
+        document.getElementById('upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var formData = new FormData(this);
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                    var output = data.result;
+                    var outputElement = document.getElementById('output')
+
+                    if(output === 'Spine Deformity detected'){
+                        outputElement.innerText = output;
+                        outputElement.classList.remove('normal');
+                        outputElement.classList.add('deform');
+                    }else if(output === 'No Spine Deformity is detected'){
+                        outputElement.innerText = output;
+                        outputElement.classList.remove('deform');
+                        outputElement.classList.add('normal');
+                    }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    </script>
+    
+</body>
+</html>
