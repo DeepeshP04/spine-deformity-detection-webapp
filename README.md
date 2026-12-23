@@ -293,12 +293,6 @@ Stop the existing Flask process or start the app on a different port.
 
 ---
 
-## License
-
-Add a project license here if the repository is intended for public distribution. For example, MIT, Apache 2.0, or GPL-3.0.
-
----
-
 ## Author
 
 **Deepesh P.**
