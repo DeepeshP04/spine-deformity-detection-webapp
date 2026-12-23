@@ -3,63 +3,219 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SpineDetect</title>
+    <meta name="description" content="AI-assisted spine deformity screening from X-ray images.">
+    <title>SpineDetect | AI X-ray Screening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
-    
 </head>
 <body>
-    <h1 id="heading1">SpineDetect : Spine Deformity Detection from Spine X-Rays</h1>
-    <div id="about">
-        <p>Welcome to SpineDetect, an advanced tool for detecting spinal deformities from X-ray images. Upload your spine X-ray and our CNN Model will analyze the image to identify potential abnormalities.</p>
-    </div>
-    <form id="upload-form" enctype="multipart/form-data">
-        <input type="file" name="file" id="file" onchange="showImage(this);">
-        <img id="img" src="" alt="Uploaded Image">
-        <button type="submit">Detect</button>
-    </form>
-    <div id="result">
-        <h2 id="heading2">Output</h2>
-        <h2 id="output"></h2>
-    </div>
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="SpineDetect home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M8.5 5.5c2.2 1.2 4.8 1.2 7 0M8.5 18.5c2.2-1.2 4.8-1.2 7 0M7.2 9.2c3 1.4 6.6 1.4 9.6 0M7.2 14.8c3-1.4 6.6-1.4 9.6 0M9 7.5c-.7 3-.7 6 0 9M15 7.5c.7 3 .7 6 0 9"/></svg>
+            </span>
+            <span>Spine<span>Detect</span></span>
+        </a>
+        <div class="status"><span></span> AI model ready</div>
+    </header>
+
+    <main>
+        <section class="intro">
+            <p class="eyebrow">X-ray analysis workspace</p>
+            <h1>Screen spinal alignment with confidence</h1>
+            <p>Upload a spine X-ray for an AI-assisted assessment. Your image is processed securely for analysis.</p>
+        </section>
+
+        <section class="workspace" aria-label="Spine X-ray analysis">
+            <div class="upload-panel">
+                <form id="upload-form" enctype="multipart/form-data">
+                    <label id="drop-zone" class="drop-zone" for="file">
+                        <input type="file" name="file" id="file" accept="image/png,image/jpeg,image/bmp,image/webp">
+                        <div id="upload-empty">
+                            <span class="upload-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg>
+                            </span>
+                            <strong>Drop an X-ray image here</strong>
+                            <span>or <b>browse files</b></span>
+                            <small>JPG, PNG, BMP or WEBP · 10 MB max</small>
+                        </div>
+                        <div id="image-preview" class="image-preview" hidden>
+                            <img id="img" src="" alt="Selected spine X-ray preview">
+                            <button type="button" id="remove-image" class="remove-image" aria-label="Remove selected image">×</button>
+                            <div class="file-meta"><span id="file-name"></span><small id="file-size"></small></div>
+                        </div>
+                    </label>
+                    <button id="analyze-button" type="submit" disabled>
+                        <span class="button-label">Analyze X-ray</span>
+                        <span class="spinner" aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
+
+            <aside class="result-panel" aria-live="polite">
+                <div class="result-heading">
+                    <div>
+                        <p class="eyebrow">Analysis result</p>
+                        <h2>Screening summary</h2>
+                    </div>
+                    <span id="result-badge" class="result-badge">Waiting</span>
+                </div>
+                <div id="empty-result" class="empty-result">
+                    <div class="scan-graphic" aria-hidden="true">
+                        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="43"/><path d="M60 30v60M49 42c8 4 14 4 22 0M49 78c8-4 14-4 22 0M43 57c11 5 23 5 34 0M43 64c11-5 23-5 34 0"/></svg>
+                    </div>
+                    <h3>No image analyzed</h3>
+                    <p>Upload an X-ray to see the assessment here.</p>
+                </div>
+                <div id="analysis-result" class="analysis-result" hidden>
+                    <div class="result-icon" id="result-icon" aria-hidden="true"></div>
+                    <h3 id="output"></h3>
+                    <div class="confidence">
+                        <div><span>Model confidence</span><strong id="confidence"></strong></div>
+                        <div class="confidence-track"><span id="confidence-bar"></span></div>
+                    </div>
+                </div>
+                <p id="error-message" class="error-message" role="alert" hidden></p>
+                <div class="disclaimer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                    <p><strong>For screening support only.</strong> Results are not a medical diagnosis. Consult a qualified healthcare professional.</p>
+                </div>
+            </aside>
+        </section>
+    </main>
 
     <script>
-        function showImage(input) {
-            if (input.files && input.files[0]) {
-                var reader = new FileReader();
-            
-                reader.onload = function (e) {
-                    document.getElementById('img').src = e.target.result;
-                };
-                reader.readAsDataURL(input.files[0]);
-              }
-        };
+        const form = document.getElementById('upload-form');
+        const fileInput = document.getElementById('file');
+        const dropZone = document.getElementById('drop-zone');
+        const uploadEmpty = document.getElementById('upload-empty');
+        const preview = document.getElementById('image-preview');
+        const previewImage = document.getElementById('img');
+        const analyzeButton = document.getElementById('analyze-button');
+        const removeButton = document.getElementById('remove-image');
+        const emptyResult = document.getElementById('empty-result');
+        const analysisResult = document.getElementById('analysis-result');
+        const errorMessage = document.getElementById('error-message');
 
-        document.getElementById('upload-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            var formData = new FormData(this);
-            fetch('/predict', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                    var output = data.result;
-                    var outputElement = document.getElementById('output')
+        function resetResult() {
+            emptyResult.hidden = false;
+            analysisResult.hidden = true;
+            errorMessage.hidden = true;
+            document.getElementById('result-badge').textContent = 'Waiting';
+            document.getElementById('result-badge').className = 'result-badge';
+        }
 
-                    if(output === 'Spine Deformity detected'){
-                        outputElement.innerText = output;
-                        outputElement.classList.remove('normal');
-                        outputElement.classList.add('deform');
-                    }else if(output === 'No Spine Deformity is detected'){
-                        outputElement.innerText = output;
-                        outputElement.classList.remove('deform');
-                        outputElement.classList.add('normal');
-                    }
-            })
-            .catch(error => console.error('Error:', error));
+        function clearFile() {
+            fileInput.value = '';
+            preview.hidden = true;
+            uploadEmpty.hidden = false;
+            previewImage.removeAttribute('src');
+            analyzeButton.disabled = true;
+            resetResult();
+        }
+
+        function showFile(file) {
+            if (!file) return;
+            const allowed = ['image/jpeg', 'image/png', 'image/bmp', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+                errorMessage.textContent = 'Please select a JPG, PNG, BMP, or WEBP image.';
+                errorMessage.hidden = false;
+                clearFile();
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                errorMessage.textContent = 'The selected image is too large. Maximum size is 10 MB.';
+                errorMessage.hidden = false;
+                clearFile();
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                previewImage.src = event.target.result;
+                document.getElementById('file-name').textContent = file.name;
+                document.getElementById('file-size').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+                uploadEmpty.hidden = true;
+                preview.hidden = false;
+                analyzeButton.disabled = false;
+                resetResult();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        fileInput.addEventListener('change', () => showFile(fileInput.files[0]));
+        removeButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            clearFile();
+        });
+
+        ['dragenter', 'dragover'].forEach(name => {
+            dropZone.addEventListener(name, (event) => {
+                event.preventDefault();
+                dropZone.classList.add('dragging');
+            });
+        });
+        ['dragleave', 'drop'].forEach(name => {
+            dropZone.addEventListener(name, (event) => {
+                event.preventDefault();
+                dropZone.classList.remove('dragging');
+            });
+        });
+        dropZone.addEventListener('drop', (event) => {
+            const file = event.dataTransfer.files[0];
+            if (!file) return;
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            fileInput.files = transfer.files;
+            showFile(file);
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!fileInput.files[0]) return;
+
+            analyzeButton.disabled = true;
+            analyzeButton.classList.add('loading');
+            errorMessage.hidden = true;
+            document.getElementById('result-badge').textContent = 'Analyzing';
+            document.getElementById('result-badge').className = 'result-badge analyzing';
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: new FormData(form) });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Analysis failed. Please try again.');
+
+                emptyResult.hidden = true;
+                analysisResult.hidden = false;
+                document.getElementById('output').textContent = data.result;
+                document.getElementById('confidence').textContent = `${data.confidence}%`;
+                document.getElementById('confidence-bar').style.width = `${data.confidence}%`;
+
+                const badge = document.getElementById('result-badge');
+                const icon = document.getElementById('result-icon');
+                if (data.detected) {
+                    badge.textContent = 'Detected';
+                    badge.className = 'result-badge detected';
+                    icon.className = 'result-icon warning';
+                    icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>';
+                } else {
+                    badge.textContent = 'Clear';
+                    badge.className = 'result-badge normal';
+                    icon.className = 'result-icon normal';
+                    icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 11.1V12a8 8 0 11-4.7-7.3M20 4l-9 9-3-3"/></svg>';
+                }
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.hidden = false;
+                document.getElementById('result-badge').textContent = 'Error';
+                document.getElementById('result-badge').className = 'result-badge detected';
+            } finally {
+                analyzeButton.disabled = false;
+                analyzeButton.classList.remove('loading');
+            }
         });
     </script>
-    
 </body>
 </html>
